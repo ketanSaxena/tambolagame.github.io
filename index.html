@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambola Party Creator</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600;800&family=Bungee&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style id="dynamic-styles">
+        :root {
+            --primary: #E0218A;
+            --primary-light: #FF99C8;
+            --primary-dark: #B00060;
+            --bg-color: #FFF0F5;
+            --accent-pattern: #E0218A;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(var(--accent-pattern) 0.5px, transparent 0.5px), radial-gradient(var(--accent-pattern) 0.5px, var(--bg-color) 0.5px);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            transition: all 0.5s ease;
+        }
+
+        .font-script { font-family: 'Great Vibes', cursive; }
+        .font-bungee { font-family: 'Bungee', cursive; }
+        .hidden-view { display: none !important; }
+
+        /* --- Theme Transitions --- */
+        .theme-transition { transition: background-color 0.5s, border-color 0.5s, color 0.5s, box-shadow 0.5s; }
+
+        /* --- Ticket Styles --- */
+        .ticket-container {
+            background: linear-gradient(135deg, #ffffff 0%, var(--primary-light) 200%);
+            border: 4px solid var(--primary);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ticket-header {
+            background: var(--primary);
+            color: white;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+        }
+
+        .grid-cell {
+            background-color: white;
+            border: 2px solid var(--primary-light);
+            color: var(--primary-dark);
+            transition: all 0.3s ease;
+        }
+
+        .grid-cell.has-number {
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: radial-gradient(circle at center, #fff 40%, var(--bg-color) 100%);
+            border-color: var(--primary);
+        }
+
+        .grid-cell.empty::after {
+            content: '\f004'; 
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            color: var(--primary-light);
+            opacity: 0.3;
+            font-size: 1.2rem;
+        }
+
+        /* --- Board Styles --- */
+        .board-grid-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--primary-light);
+            background: rgba(255,255,255,0.8);
+            color: var(--primary);
+        }
+
+        .board-grid-cell.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 10px var(--primary);
+            border-color: #fff;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .current-ball {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, var(--primary-light), var(--primary));
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            font-weight: 800;
+            color: white;
+            border: 4px solid white;
+        }
+
+        /* --- Toggle Switch --- */
+        .view-toggle label {
+            background-color: #f1f5f9;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            padding: 4px;
+            cursor: pointer;
+        }
+        .view-toggle span {
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-weight: 600;
+            color: #64748b;
+            transition: all 0.3s;
+        }
+        .view-toggle input:checked + label .prize-span { background-color: var(--primary); color: white; }
+        .view-toggle input:not(:checked) + label .board-span { background-color: var(--primary); color: white; }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 pt-8">
+
+    <!-- Header & Theme Switcher -->
+    <header class="mb-6 text-center w-full relative max-w-6xl mt-8">
+        <div class="absolute top-[-2rem] right-4 flex items-center gap-3 bg-white/80 p-2 rounded-full shadow-sm border border-gray-100">
+            <button onclick="setTheme('pink')" class="w-8 h-8 rounded-full bg-[#E0218A] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+            <button onclick="setTheme('blue')" class="w-8 h-8 rounded-full bg-[#0047AB] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+        </div>
+
+        <div class="flex justify-between items-center px-4">
+            <button id="btn-back" onclick="switchView('creator')" class="hidden-view theme-transition font-bold py-2 px-4 rounded-full flex items-center gap-2" style="color: var(--primary)">
+                <i class="fa-solid fa-arrow-left"></i> Ticket Creator
+            </button>
+
+            <div class="flex flex-col items-center mx-auto">
+                <h1 id="main-title" class="text-5xl md:text-6xl font-script theme-transition drop-shadow-lg transform -rotate-2" style="color: var(--primary)">
+                    Barbie Kitty Tambola
+                </h1>
+                <p id="page-subtitle" class="font-semibold mt-2 tracking-widest uppercase text-xs theme-transition" style="color: var(--primary)">Ticket Creator</p>
+            </div>
+
+            <button id="btn-start-game" onclick="switchView('board')" class="theme-transition text-white px-6 py-2 rounded-full font-bold shadow-lg transform hover:scale-105 active:scale-95 flex items-center gap-2" style="background-color: var(--primary)">
+                <i class="fa-solid fa-play"></i> Start Game
+            </button>
+        </div>
+    </header>
+
+    <!-- VIEW: TICKET CREATOR -->
+    <main id="view-creator" class="w-full max-w-6xl flex flex-col lg:flex-row gap-8 items-start">
+        <section class="w-full lg:w-1/3 bg-white rounded-3xl p-6 shadow-xl border-4 theme-transition" style="border-color: var(--primary-light)">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-700 flex items-center gap-2">
+                    <i class="fa-solid fa-keyboard theme-transition" style="color: var(--primary)"></i> Input Matrix
+                </h2>
+                <button onclick="autoGenerate()" class="text-xs py-1 px-3 rounded-full font-semibold border theme-transition" style="background-color: var(--bg-color); color: var(--primary); border-color: var(--primary-light)">
+                    <i class="fa-solid fa-wand-sparkles"></i> Auto
+                </button>
+            </div>
+            <textarea id="matrixInput" class="w-full h-64 p-4 border-2 rounded-xl outline-none font-mono text-sm theme-transition" style="border-color: var(--primary-light)" placeholder="Paste matrix here..."></textarea>
+            <div class="mt-4 flex gap-3">
+                <button onclick="generateTicket()" class="flex-1 text-white font-bold py-3 rounded-xl shadow-lg transition active:scale-95 theme-transition" style="background-color: var(--primary)">Generate</button>
+                <button onclick="window.print()" class="bg-white border-2 font-bold py-3 px-4 rounded-xl shadow-md theme-transition" style="border-color: var(--primary); color: var(--primary)"><i class="fa-solid fa-print"></i></button>
+            </div>
+        </section>
+
+        <section class="w-full lg:w-2/3 flex flex-col items-center justify-center">
+            <div id="ticket-preview" class="ticket-container w-full max-w-2xl rounded-3xl bg-white p-1">
+                <div class="ticket-header h-24 rounded-t-[20px] flex items-center justify-between px-8 relative">
+                    <div class="z-10 flex items-center gap-3">
+                        <div id="logo-letter" class="bg-white w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl theme-transition" style="color: var(--primary)">B</div>
+                        <div>
+                            <h2 id="ticket-title-main" class="font-script text-4xl leading-none">Barbie</h2>
+                            <span class="text-xs uppercase tracking-[0.2em] opacity-90">Tambola Night</span>
+                        </div>
+                    </div>
+                    <i id="mood-icon" class="fa-solid fa-wand-magic-sparkles text-3xl opacity-50"></i>
+                </div>
+                <div class="p-6 bg-white/80 rounded-b-[20px]">
+                    <div id="grid-container" class="grid grid-cols-9 gap-2 md:gap-3"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- VIEW: GAME BOARD -->
+    <main id="view-board" class="hidden-view w-full max-w-7xl flex flex-col md:flex-row gap-6 items-start">
+        <!-- Caller Column -->
+        <section class="w-full md:w-1/3 flex flex-col items-center gap-6">
+            <div id="current-ball-display" class="current-ball animate-[float_3s_ease-in-out_infinite]">
+                <i class="fa-solid fa-heart opacity-20"></i>
+            </div>
+            <div class="text-center">
+                <h3 class="font-bold text-lg uppercase tracking-wider theme-transition" style="color: var(--primary)">Current Number</h3>
+                <p id="game-status-text" class="text-gray-500 text-sm italic">Ready to play?</p>
+            </div>
+            <button onclick="drawNextNumber()" class="w-full max-w-xs text-white py-4 rounded-2xl font-bold text-xl shadow-lg transform transition active:scale-95 theme-transition" style="background-color: var(--primary); border-bottom: 4px solid var(--primary-dark)">
+                DRAW NEXT
+            </button>
+            <div class="w-full px-4">
+                <h3 class="text-lg font-bold mb-3 flex items-center gap-2 theme-transition" style="color: var(--primary)">
+                    <i class="fa-solid fa-list-check"></i> Active Prizes
+                </h3>
+                <div id="prize-checklist" class="flex flex-col gap-2"></div>
+            </div>
+        </section>
+
+        <!-- Board Column -->
+        <section class="w-full md:w-2/3 bg-white rounded-3xl shadow-xl border-4 p-6 flex flex-col gap-6 theme-transition" style="border-color: var(--primary-light)">
+            <div class="flex flex-col sm:flex-row justify-between items-center border-b pb-4 theme-transition" style="border-color: var(--primary-light)">
+                <h2 id="board-title" class="text-2xl font-script theme-transition" style="color: var(--primary)">Calling Board</h2>
+                <div class="view-toggle">
+                    <input type="checkbox" id="board-view-toggle" onchange="toggleBoardView(this.checked)">
+                    <label for="board-view-toggle">
+                        <span class="board-span">Numbers</span>
+                        <span class="prize-span">Prizes</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Numbers Tab -->
+            <div id="view-calling-board">
+                <div class="text-right mb-2">
+                    <span id="drawn-count" class="text-3xl font-bold text-gray-700">0</span>
+                    <span class="text-xs text-gray-400 font-bold">/ 90</span>
+                </div>
+                <div id="board-grid" class="grid grid-cols-10 gap-1 sm:gap-2"></div>
+                <div class="mt-6 border-t pt-4 theme-transition" style="border-color: var(--primary-light)">
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest text-center mb-2">Last 5 Calls</p>
+                    <div id="last-five-container" class="flex justify-center gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Prizes Tab -->
+            <div id="view-prize-list" class="hidden-view flex flex-col gap-6">
+                <div>
+                    <h3 class="font-bold theme-transition mb-2" style="color: var(--primary)">Leaderboard</h3>
+                    <div id="leaderboard-list" class="flex flex-col gap-2"></div>
+                </div>
+                <div>
+                    <h3 class="font-bold text-gray-700 mb-2">Current Prize List</h3>
+                    <div id="prize-management-list" class="flex flex-col gap-2"></div>
+                </div>
+                <div class="p-4 rounded-xl border theme-transition" style="background-color: var(--bg-color); border-color: var(--primary-light)">
+                    <h4 class="font-bold mb-2 theme-transition" style="color: var(--primary)">Add New Prize</h4>
+                    <input type="text" id="prizeName" placeholder="Name" class="w-full p-2 mb-2 rounded border">
+                    <input type="text" id="prizeVal" placeholder="Value" class="w-full p-2 mb-2 rounded border">
+                    <button onclick="addPrize()" class="w-full text-white font-bold py-2 rounded theme-transition" style="background-color: var(--primary)">Add</button>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="mt-auto pt-4 border-t theme-transition" style="border-color: var(--primary-light)">
+                <div class="bg-red-50 rounded-xl overflow-hidden border border-red-100">
+                    <button onclick="toggleAccordion()" class="w-full p-3 text-sm font-bold text-red-600 flex justify-between items-center">
+                        <span>Danger Zone</span>
+                        <i id="acc-icon" class="fa-solid fa-chevron-down transition-transform"></i>
+                    </button>
+                    <div id="acc-content" class="h-0 overflow-hidden transition-all duration-300">
+                        <div class="p-4 bg-white border-t border-red-50 text-center">
+                            <p class="text-xs text-gray-500 mb-3">This clears all calls and winners.</p>
+                            <button onclick="resetGame()" class="bg-red-500 text-white px-6 py-2 rounded-lg font-bold text-sm">Reset Everything</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* --- STATE --- */
+        let drawnNumbers = [];
+        let prizes = [
+            { id: 1, name: "Early 5", value: "10 AED", done: false, winner: null, isClaiming: false },
+            { id: 2, name: "Top Line", value: "10 AED", done: false, winner: null, isClaiming: false },
+            { id: 3, name: "Middle Line", value: "10 AED", done: false, winner: null, isClaiming: false },
+            { id: 4, name: "Full House", value: "50 AED", done: false, winner: null, isClaiming: false }
+        ];
+
+        /* --- THEME LOGIC --- */
+        const themes = {
+            pink: {
+                primary: '#E0218A', primaryLight: '#FF99C8', primaryDark: '#B00060', bg: '#FFF0F5', 
+                pattern: '#E0218A', title: 'Barbie Kitty Tambola', font: "'Great Vibes', cursive",
+                logo: 'B', moodIcon: 'fa-wand-magic-sparkles', ticket: 'Barbie'
+            },
+            blue: {
+                primary: '#0047AB', primaryLight: '#89CFF0', primaryDark: '#002366', bg: '#EBF4FF', 
+                pattern: '#0047AB', title: 'ELECTRIC PARTY TAMBOLA', font: "'Bungee', cursive",
+                logo: 'P', moodIcon: 'fa-bolt', ticket: 'Party'
+            }
+        };
+
+        function setTheme(key) {
+            const t = themes[key];
+            const root = document.documentElement;
+            root.style.setProperty('--primary', t.primary);
+            root.style.setProperty('--primary-light', t.primaryLight);
+            root.style.setProperty('--primary-dark', t.primaryDark);
+            root.style.setProperty('--bg-color', t.bg);
+            root.style.setProperty('--accent-pattern', t.pattern);
+
+            document.getElementById('main-title').textContent = t.title;
+            document.getElementById('main-title').style.fontFamily = t.font;
+            document.getElementById('page-subtitle').textContent = key === 'blue' ? 'High Energy Caller' : 'Ticket Creator';
+            document.getElementById('logo-letter').textContent = t.logo;
+            document.getElementById('ticket-title-main').textContent = t.ticket;
+            document.getElementById('ticket-title-main').style.fontFamily = t.font;
+            document.getElementById('mood-icon').className = `fa-solid ${t.moodIcon} text-3xl opacity-50`;
+            
+            // Re-render UI to apply theme colors to lists
+            renderPrizes();
+            renderPrizeManagementList();
+            renderLeaderboard();
+            updateLastFive();
+        }
+
+        /* --- NAVIGATION --- */
+        function switchView(v) {
+            document.getElementById('view-creator').classList.toggle('hidden-view', v !== 'creator');
+            document.getElementById('view-board').classList.toggle('hidden-view', v !== 'board');
+            document.getElementById('btn-back').classList.toggle('hidden-view', v === 'creator');
+            document.getElementById('btn-start-game').classList.toggle('hidden-view', v === 'board');
+        }
+
+        function toggleBoardView(showPrizes) {
+            document.getElementById('view-calling-board').classList.toggle('hidden-view', showPrizes);
+            document.getElementById('view-prize-list').classList.toggle('hidden-view', !showPrizes);
+            if(showPrizes) {
+                renderPrizeManagementList();
+                renderLeaderboard();
+            }
+        }
+
+        function toggleAccordion() {
+            const content = document.getElementById('acc-content');
+            const icon = document.getElementById('acc-icon');
+            const isOpen = content.style.height !== '0px' && content.style.height !== '';
+            content.style.height = isOpen ? '0px' : content.scrollHeight + 'px';
+            icon.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        /* --- GAME LOGIC --- */
+        function initBoard() {
+            const grid = document.getElementById('board-grid');
+            grid.innerHTML = '';
+            for(let i=1; i<=90; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'board-grid-cell';
+                cell.id = `num-${i}`;
+                cell.textContent = i;
+                cell.onclick = () => toggleNumber(i);
+                grid.appendChild(cell);
+            }
+        }
+
+        function toggleNumber(n) {
+            const idx = drawnNumbers.indexOf(n);
+            if (idx > -1) drawnNumbers.splice(idx, 1);
+            else {
+                drawnNumbers.push(n);
+                if ('speechSynthesis' in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(n.toString()));
+            }
+            updateUI();
+        }
+
+        function drawNextNumber() {
+            const avail = Array.from({length:90},(_,i)=>i+1).filter(n => !drawnNumbers.includes(n));
+            if(avail.length) toggleNumber(avail[Math.floor(Math.random()*avail.length)]);
+        }
+
+        function updateUI() {
+            document.querySelectorAll('.board-grid-cell').forEach(c => c.classList.remove('active'));
+            drawnNumbers.forEach(n => document.getElementById(`num-${n}`).classList.add('active'));
+            document.getElementById('drawn-count').textContent = drawnNumbers.length;
+            const last = drawnNumbers[drawnNumbers.length-1];
+            document.getElementById('current-ball-display').textContent = last || '';
+            updateLastFive();
+        }
+
+        function updateLastFive() {
+            const container = document.getElementById('last-five-container');
+            container.innerHTML = '';
+            drawnNumbers.slice(-5).reverse().forEach(n => {
+                const b = document.createElement('div');
+                b.className = 'w-10 h-10 rounded-full text-white flex items-center justify-center font-bold text-xs shadow-sm';
+                b.style.backgroundColor = 'var(--primary)';
+                b.textContent = n;
+                container.appendChild(b);
+            });
+        }
+
+        function resetGame() {
+            drawnNumbers = [];
+            prizes.forEach(p => { p.done = false; p.winner = null; p.isClaiming = false; });
+            updateUI();
+            renderPrizes();
+            toggleAccordion();
+        }
+
+        /* --- PRIZE MANAGEMENT --- */
+        function addPrize() {
+            const n = document.getElementById('prizeName').value;
+            const v = document.getElementById('prizeVal').value;
+            if(n) {
+                prizes.push({ id: Date.now(), name: n, value: v, done: false, winner: null, isClaiming: false });
+                renderPrizes(); renderPrizeManagementList();
+                document.getElementById('prizeName').value = ''; document.getElementById('prizeVal').value = '';
+            }
+        }
+
+        function toggleClaim(id) {
+            const p = prizes.find(x => x.id === id);
+            if(p.done) { p.done = false; p.winner = null; }
+            else p.isClaiming = !p.isClaiming;
+            renderPrizes(); renderPrizeManagementList();
+        }
+
+        function finalizeClaim(id) {
+            const p = prizes.find(x => x.id === id);
+            const val = document.getElementById(`claim-input-${id}`).value;
+            if(val) {
+                p.winner = val; p.done = true; p.isClaiming = false;
+                renderPrizes(); renderPrizeManagementList(); renderLeaderboard();
+            }
+        }
+
+        function renderPrizes() {
+            const list = document.getElementById('prize-checklist');
+            list.innerHTML = '';
+            prizes.forEach(p => {
+                const d = document.createElement('div');
+                d.className = `p-3 rounded-xl border flex flex-col transition ${p.done ? 'bg-white/50 opacity-60' : 'bg-white shadow-sm'}`;
+                d.style.borderColor = p.done ? 'transparent' : 'var(--primary-light)';
+                d.innerHTML = `
+                    <div class="flex justify-between items-center cursor-pointer" onclick="toggleClaim(${p.id})">
+                        <span class="font-bold text-sm" style="color: var(--primary-dark)">${p.name} <span class="text-[10px] opacity-60">(${p.value})</span></span>
+                        ${p.done ? `<span class="text-xs font-black uppercase" style="color: var(--primary)">${p.winner}</span>` : '<i class="fa-regular fa-circle text-gray-200"></i>'}
+                    </div>
+                    ${p.isClaiming ? `<div class="mt-2 flex gap-1"><input id="claim-input-${p.id}" class="flex-1 text-xs p-1 border rounded" placeholder="Name"><button onclick="finalizeClaim(${p.id})" class="text-white px-2 rounded text-[10px]" style="background-color: var(--primary)">OK</button></div>` : ''}
+                `;
+                list.appendChild(d);
+            });
+        }
+
+        function renderPrizeManagementList() {
+            const list = document.getElementById('prize-management-list');
+            list.innerHTML = '';
+            prizes.forEach(p => {
+                const d = document.createElement('div');
+                d.className = 'p-3 bg-gray-50 rounded-lg flex justify-between items-center mb-1';
+                d.innerHTML = `<div><b class="text-sm">${p.name}</b><br><small class="text-gray-400">${p.value}</small></div>
+                               <button onclick="toggleClaim(${p.id})" class="text-xs px-2 py-1 rounded border">${p.done ? 'Undo' : 'Mark'}</button>`;
+                list.appendChild(d);
+            });
+        }
+
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '';
+            const winners = {};
+            prizes.filter(p => p.done && p.winner).forEach(p => winners[p.winner] = (winners[p.winner] || 0) + 1);
+            Object.entries(winners).sort((a,b)=>b[1]-a[1]).forEach(([name, count]) => {
+                const r = document.createElement('div');
+                r.className = 'flex justify-between p-2 bg-white rounded border border-gray-100 text-sm';
+                r.innerHTML = `<span>${name}</span><b style="color: var(--primary)">${count} Wins</b>`;
+                list.appendChild(r);
+            });
+        }
+
+        /* --- TICKET GENERATOR --- */
+
+        function generateTicket() {
+            const input = document.getElementById('matrixInput').value.trim();
+            const gridContainer = document.getElementById('grid-container');
+            const statusMsg = document.getElementById('statusMsg');
+            if (!input) return;
+            let rows = [];
+            try {
+                const lines = input.split('\n');
+                lines.forEach(line => {
+                    if (!line.trim()) return;
+                    let cells = line.replace(/^Row\s*\d+\s*:\s*/i, '').trim().split(/\s+/);
+                    let processed = cells.map(cell => (cell === '_' || cell === '-') ? '' : cell).slice(0,9);
+                    while (processed.length < 9) processed.push('');
+                    rows.push(processed);
+                });
+                if (rows.length !== 3) throw new Error();
+                gridContainer.innerHTML = ''; 
+                rows.forEach(row => {
+                    row.forEach(cellValue => {
+                        const cellDiv = document.createElement('div');
+                        cellDiv.className = "grid-cell aspect-[3/4] rounded-lg flex items-center justify-center shadow-sm" + (cellValue ? " has-number" : " empty");
+                        if (cellValue) cellDiv.textContent = cellValue;
+                        gridContainer.appendChild(cellDiv);
+                    });
+                });
+                statusMsg.textContent = "Ticket generated!";
+                statusMsg.className = "mt-2 text-center text-sm font-semibold h-5 text-green-600";
+            } catch (e) {
+                statusMsg.textContent = "Format Error.";
+                statusMsg.className = "mt-2 text-center text-sm font-semibold h-5 text-red-500";
+            }
+        }
+
+        function autoGenerate() {
+            const structure = [[0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,0]];
+            let valid = false;
+            while (!valid) {
+                for(let r=0; r<3; r++) structure[r].fill(0);
+                [getRandomIndices(5,9), getRandomIndices(5,9), getRandomIndices(5,9)].forEach((idx, i) => idx.forEach(c => structure[i][c] = 1));
+                if (Array.from({length:9}, (_,c) => structure[0][c]+structure[1][c]+structure[2][c]).every(cnt => cnt > 0)) valid = true;
+            }
+            let out = "";
+            for (let r=0; r<3; r++) {
+                let row = structure[r].map((has, c) => {
+                    if (!has) return "_";
+                    let min = c === 0 ? 1 : c*10;
+                    let max = c === 8 ? 90 : (c*10)+9;
+                    return Math.floor(Math.random() * (max - min + 1)) + min;
+                });
+                out += `Row ${r+1}: ${row.join("  ")}\n`;
+            }
+            document.getElementById('matrixInput').value = out.trim();
+            generateTicket();
+        }
+
+        function getRandomIndices(c, t) { let i = Array.from({length:t},(_,k)=>k); let s=[]; while(s.length<c) s.push(i.splice(Math.floor(Math.random()*i.length),1)[0]); return s; }
+
+
+        window.onload = () => {
+            initBoard();
+            generateTicket();
+            setTheme('pink');
+        };
+    </script>
+</body>
+</html>
